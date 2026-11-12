@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bnsum"
+version = "0.1.0"
+description = "BN-VN3S-Sum: Vietnamese news summarization dataset construction and Seq2Seq benchmark"
+requires-python = ">=3.9"
+dependencies = ["numpy", "pandas"]
+
+[project.optional-dependencies]
+colab = ["pyarrow", "datasets>=2.19", "transformers>=4.46,<5", "accelerate", "sentencepiece",
+         "protobuf", "bert-score", "rouge-score", "matplotlib", "openpyxl", "scipy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

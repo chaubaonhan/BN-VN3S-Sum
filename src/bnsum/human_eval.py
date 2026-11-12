@@ -1,0 +1,184 @@
+"""E2 reference-quality audit: agreement, per-corpus quality, tests, LaTeX.
+
+Reproduces Tables "Human audit of reference summaries" and "Inter-annotator
+agreement" of the manuscript from the two filled annotation workbooks and the
+de-blinding key written by notebook A (``human_eval/E2``).
+"""
+from __future__ import annotations
+
+import json
+import os
+from typing import Dict, List
+
+import numpy as np
+import pandas as pd
+
+from .annotation import ERROR_TAGS, LIKERT
+from .metrics import cohen_kappa, krippendorff_alpha
+
+TAG_LABELS = {"suitable": "Suitable as summary", "omission": "Omission of main event", "hallucination": "Unsupported content",
+              "clickbait_teaser": "Teaser / clickbait", "missing_subject": "Missing subject", "entity": "Wrong entity",
+              "number": "Wrong number", "time": "Wrong time", "mismatch_with_body": "Mismatch with body", "other": "Other"}
+CORPUS_ORDER = ["BN-VN3S-Sum", "VietNews", "XL-Sum-vi"]
+CORPUS_TEX = {"BN-VN3S-Sum": "BN-VN3S-Sum", "VietNews": "VietNews", "XL-Sum-vi": "XL-Sum (vi)"}
+
+
+def weighted_kappa(a, b, levels=(1, 2, 3, 4, 5)) -> float:
+    """Cohen's kappa with quadratic weights (two raters, ordinal scale)."""
+    idx = {v: i for i, v in enumerate(levels)}
+    k = len(levels)
+    o = np.zeros((k, k))
+    for x, y in zip(a, b):
+        o[idx[x], idx[y]] += 1
+    o /= o.sum()
+    e = np.outer(o.sum(1), o.sum(0))
+    w = np.array([[(i - j) ** 2 for j in range(k)] for i in range(k)]) / (k - 1) ** 2
+    return float(1 - (w * o).sum() / (w * e).sum())
+
+
+def _boot(x, n=10000, seed=0):
+    x = np.asarray(x, float)
+    b = np.random.default_rng(seed).choice(x, (n, len(x))).mean(1)
+    return float(x.mean()), float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))
+
+
+def e2_report(a: pd.DataFrame, b: pd.DataFrame, key: pd.DataFrame, tab_dir: str, out_dir: str,
+              min_prevalence: float = 1.0) -> Dict:
+    """``a``/``b``: annotator sheets (machine column names, via read_sheet_xlsx);
+    ``key``: _key.xlsx (item_id, dataset, source, ...). Writes
+    table2_reference_quality.tex, table_agreement_E2.tex, e2_summary.json,
+    e2_items.csv and returns the summary dict."""
+    from scipy.stats import fisher_exact, mannwhitneyu
+
+    a = a.set_index("item_id").sort_index()
+    b = b.set_index("item_id").sort_index()
+    assert list(a.index) == list(b.index), "the two sheets must contain the same items"
+    num = lambda d: d[LIKERT + ["suitable"] + ERROR_TAGS].apply(pd.to_numeric, errors="coerce")
+    A, B = num(a), num(b)
+    complete = A[LIKERT + ["suitable"]].notna().all(1) & B[LIKERT + ["suitable"]].notna().all(1)
+    A, B = A[complete], B[complete]
+    for d in (A, B):
+        d[ERROR_TAGS] = d[ERROR_TAGS].fillna(0)
+    k = key.set_index("item_id").loc[A.index]
+    m = ((A + B) / 2).join(k[["dataset"] + [c for c in ("source", "year") if c in k]])
+    m["both_suitable"] = ((A.suitable == 1) & (B.suitable == 1)).astype(float)
+    m["both_rejected"] = ((A.suitable == 0) & (B.suitable == 0)).astype(float)
+    S: Dict = {"n_items": int(len(m)), "n_incomplete_dropped": int((~complete).sum()), "by_corpus": {}, "agreement": {}}
+
+    # ---- agreement -------------------------------------------------------
+    rows_a, rows_b = [], []
+    for c in LIKERT:
+        x, y = A[c].astype(int).values, B[c].astype(int).values
+        r = dict(alpha=krippendorff_alpha([list(x), list(y)], "ordinal"), wkappa=weighted_kappa(x, y),
+                 exact=100 * (x == y).mean(), within1=100 * (np.abs(x - y) <= 1).mean(), mean=np.r_[x, y].mean())
+        S["agreement"][c] = r
+        rows_a.append(f"{c.capitalize()} & {r['alpha']:.3f} & {r['wkappa']:.3f} & {r['exact']:.1f} & {r['within1']:.1f} & {r['mean']:.2f} \\\\")
+    BIN_ORDER = ["suitable", "omission", "hallucination", "clickbait_teaser", "missing_subject", "entity", "number",
+                 "time", "mismatch_with_body", "other"]
+    for c in [x for x in BIN_ORDER if x == "suitable" or x in ERROR_TAGS] + [t for t in ERROR_TAGS if t not in BIN_ORDER]:
+        x, y = A[c].astype(int).values, B[c].astype(int).values
+        prev = 100 * np.r_[x, y].mean()
+        r = dict(alpha=krippendorff_alpha([list(x), list(y)], "nominal"), kappa=cohen_kappa(list(x), list(y)),
+                 agree=100 * (x == y).mean(), positive=prev)
+        S["agreement"][c] = r
+        if c == "suitable" or prev >= min_prevalence:
+            rows_b.append(f"{TAG_LABELS[c]} & {r['alpha']:.3f} & {r['kappa']:.3f} & {r['agree']:.1f} & {r['positive']:.1f} \\\\")
+    S["omitted_rare_tags"] = [c for c in ERROR_TAGS if S["agreement"][c]["positive"] < min_prevalence]
+    S["annotator_suitable_rate"] = {"a": {d: float(v) for d, v in A.join(k.dataset).groupby("dataset").suitable.mean().items()},
+                                    "b": {d: float(v) for d, v in B.join(k.dataset).groupby("dataset").suitable.mean().items()}}
+    tex = ["% E2 inter-annotator agreement (generated by notebook C)",
+           "\\begin{tabular}{lrrrrr}", "\\toprule", "\\multicolumn{6}{l}{\\emph{(a) Ratings, 1--5}}\\\\",
+           "Judgement & Kripp.\\ $\\alpha$ (ordinal) & Weighted $\\kappa$ & Exact agr.\\ (\\%) & Within $\\pm1$ (\\%) & Mean \\\\",
+           "\\midrule", *rows_a, "\\bottomrule", "\\end{tabular}", "", "\\vspace{0.6em}",
+           "\\begin{tabular}{lrrrr}", "\\toprule", "\\multicolumn{5}{l}{\\emph{(b) Binary judgements}}\\\\",
+           "Judgement & Kripp.\\ $\\alpha$ (nominal) & Cohen's $\\kappa$ & Agreement (\\%) & Positive (\\%) \\\\",
+           "\\midrule", *rows_b, "\\bottomrule", "\\end{tabular}"]
+    open(os.path.join(tab_dir, "table_agreement_E2.tex"), "w").write("\n".join(tex) + "\n")
+
+    # ---- per-corpus quality ----------------------------------------------
+    tags = ["omission", "hallucination", "clickbait_teaser", "missing_subject"]
+    rows = []
+    for d in [x for x in CORPUS_ORDER if x in set(m.dataset)]:
+        g = m[m.dataset == d]
+        r: Dict = {"n": int(len(g))}
+        for c in LIKERT:
+            r[c] = _boot(g[c])
+        for c in ("suitable", "both_suitable", "both_rejected"):
+            r[c] = _boot(g[c])
+        for c in ERROR_TAGS:
+            r["tag_any_" + c] = float(100 * (g[c] >= 0.5).mean())
+            r["tag_both_" + c] = float(100 * (g[c] >= 1).mean())
+        S["by_corpus"][d] = r
+        cell = lambda t: f"{t[0]:.2f} {{\\scriptsize[{t[1]:.2f}, {t[2]:.2f}]}}"
+        rows.append(f"{CORPUS_TEX[d]} & {r['n']} & " + " & ".join(cell(r[c]) for c in LIKERT)
+                    + f" & {100 * r['suitable'][0]:.1f} & {100 * r['both_suitable'][0]:.1f} & "
+                    + " & ".join(f"{r['tag_any_' + t]:.1f}" for t in tags) + " \\\\")
+    tex = ["% E2 human audit (generated by notebook C): ratings = mean of both annotators [95% bootstrap CI];",
+           "% tags = % of items flagged by >=1 annotator",
+           "\\begin{tabular}{lrcccrrrrrr}", "\\toprule",
+           " & & \\multicolumn{3}{c}{Rating (1--5)} & \\multicolumn{2}{c}{Suitable (\\%)} & \\multicolumn{4}{c}{Problem tags (\\% of items)} \\\\",
+           "\\cmidrule(lr){3-5}\\cmidrule(lr){6-7}\\cmidrule(lr){8-11}",
+           "Corpus & $n$ & Inform. & Faith. & Coher. & Mean & Both & Omission & Unsupp. & Teaser & No subj. \\\\",
+           "\\midrule", *rows, "\\bottomrule", "\\end{tabular}"]
+    open(os.path.join(tab_dir, "table2_reference_quality.tex"), "w").write("\n".join(tex) + "\n")
+
+    # ---- tests: BN vs each comparison corpus -----------------------------
+    bn = m[m.dataset == "BN-VN3S-Sum"]
+    S["tests"] = {}
+    for d in ("VietNews", "XL-Sum-vi"):
+        o = m[m.dataset == d]
+        if not len(o) or not len(bn):
+            continue
+        t = [[int(bn.both_suitable.sum()), int(len(bn) - bn.both_suitable.sum())],
+             [int(o.both_suitable.sum()), int(len(o) - o.both_suitable.sum())]]
+        S["tests"][d] = {"fisher_both_suitable_p": float(fisher_exact(t)[1]),
+                         **{f"mw_{c}_p": float(mannwhitneyu(bn[c], o[c]).pvalue) for c in LIKERT}}
+    if "source" in m:
+        S["bn_by_outlet"] = {str(s): {"n": int(len(g)), "both_suitable": float(g.both_suitable.mean()),
+                                      "faithfulness": float(g.faithfulness.mean())}
+                             for s, g in bn.groupby("source")}
+    m.to_csv(os.path.join(out_dir, "e2_items.csv"))
+    json.dump(S, open(os.path.join(out_dir, "e2_summary.json"), "w"), indent=1, ensure_ascii=False)
+    return S
+
+
+def e2_examples(a: pd.DataFrame, b: pd.DataFrame, key: pd.DataFrame, tag: str, n: int = 3) -> List[dict]:
+    """Items of BN-VN3S-Sum flagged with ``tag`` by both annotators (for choosing examples)."""
+    a, b = a.set_index("item_id"), b.set_index("item_id")
+    k = key.set_index("item_id")
+    ids = [i for i in a.index if a.loc[i, tag] == 1 and b.loc[i, tag] == 1 and k.loc[i, "dataset"] == "BN-VN3S-Sum"]
+    return [{"item_id": i, "source": k.loc[i].get("source"), "reference": a.loc[i, "reference"],
+             "comment_1": a.loc[i, "comment"] if "comment" in a else "", "comment_2": b.loc[i, "comment"] if "comment" in b else ""}
+            for i in ids[:n]]
+
+
+def proxy_validation(a: pd.DataFrame, b: pd.DataFrame, tab_dir: str, nli_fn=None) -> pd.DataFrame:
+    """Spearman correlation between the automatic faithfulness proxies computed
+    on the audited references (against their article) and the human judgements
+    of the E2 audit (faithfulness rating averaged over annotators; share of
+    annotators tagging unsupported content). Writes table_proxy_validation.tex."""
+    from scipy.stats import spearmanr
+
+    from .metrics import faithfulness_proxies, nli_support
+
+    a = a.set_index("item_id").sort_index()
+    b = b.set_index("item_id").sort_index()
+    faith = (pd.to_numeric(a.faithfulness) + pd.to_numeric(b.faithfulness)) / 2
+    unsup = (pd.to_numeric(a.hallucination).fillna(0) + pd.to_numeric(b.hallucination).fillna(0)) / 2
+    P = pd.DataFrame([faithfulness_proxies(a.loc[i, "reference"], a.loc[i, "article"]) for i in a.index], index=a.index)
+    cols = {"has_novel_number": "Novel number in summary", "has_novel_entity": "Novel name in summary"}
+    if nli_fn is not None:
+        P["nli"] = [nli_support(a.loc[i, "reference"], a.loc[i, "article"], nli_fn) for i in a.index]
+        cols["nli"] = "NLI support score"
+    rows, out = [], []
+    for c, lab in cols.items():
+        r1, r2 = spearmanr(P[c], faith), spearmanr(P[c], unsup)
+        out.append({"proxy": c, "rho_faith": r1.correlation, "p_faith": r1.pvalue, "rho_unsup": r2.correlation,
+                    "p_unsup": r2.pvalue, "mean": float(P[c].mean()), "n": int(len(P))})
+        fmt = lambda r: f"${r.correlation:+.2f}$" + ("$^{***}$" if r.pvalue < 0.001 else "$^{**}$" if r.pvalue < 0.01 else "$^{*}$" if r.pvalue < 0.05 else "")
+        rows.append(f"{lab} & {fmt(r1)} & {fmt(r2)} \\\\")
+    tex = ["% proxy validation on the E2 reference audit (generated by notebook C)", "\\begin{tabular}{lrr}", "\\toprule",
+           "Proxy (computed on the reference) & Faithfulness rating & Unsupported-content tag \\\\", "\\midrule", *rows,
+           "\\bottomrule", "\\end{tabular}"]
+    open(os.path.join(tab_dir, "table_proxy_validation.tex"), "w").write("\n".join(tex) + "\n")
+    return pd.DataFrame(out)
