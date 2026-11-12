@@ -48,6 +48,7 @@ Open notebook B in one or more Colab GPU sessions. Configuration cell:
 ## 4. Notebook C: tables and analysis (CPU)
 
 - Can be run at any time. §0 analyses the two annotators' sheets (Krippendorff's α, weighted κ, bootstrap CIs, Fisher, Mann–Whitney) and validates the faithfulness proxies on the audited references.
+- §0e publishes the metadata package and the anonymized annotator labels to Hugging Face (`BaoNhan/BN-VN3S-Sum`), dropping every text column; it needs the `HF_TOKEN_WRITE` secret.
 - The result sections are skipped until notebook B has finished scoring. Afterwards: in-domain table with 95% CIs, paired bootstrap tests with Holm correction, cross-dataset results, overlap-free test sets, results by outlet, year and length, and the compute table.
 
 ## 5. Local tests
