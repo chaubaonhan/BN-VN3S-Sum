@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/graphical_abstract.png" alt="BN-VN3S-Sum: 3 outlets → clean & filter → BN-VN3S-Sum → 6 Seq2Seq models → benchmark" width="900">
+  <a href="https://www.sciencedirect.com/journal/natural-language-processing-journal"><img src="docs/images/nlp-journal-readme-banner.svg" alt="Natural Language Processing Journal (Elsevier) — tạp chí dự kiến nộp" width="900"></a>
 </p>
 
 <h1 align="center">BN-VN3S-Sum</h1>
@@ -24,12 +24,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/status.svg" alt="NLP Journal (Elsevier) · Manuscript" height="36">
+  <a href="https://www.sciencedirect.com/journal/natural-language-processing-journal"><img src="docs/images/badges/status.svg" alt="NLP Journal (Elsevier) · Manuscript" height="36"></a>
 </p>
 
 Bản thảo chuẩn bị gửi tạp chí *Natural Language Processing Journal* (Elsevier). **Trạng thái: bản thảo, chưa qua bình duyệt.**
 
 ## Giới thiệu
+
+<p align="center">
+  <img src="docs/images/graphical_abstract.png" alt="BN-VN3S-Sum: 3 outlets → clean & filter → BN-VN3S-Sum → 6 Seq2Seq models → benchmark" width="900">
+</p>
 
 BN-VN3S-Sum là bộ dữ liệu tóm tắt đơn văn bản tiếng Việt được dựng từ kho tin BN-VN3S gồm ba báo điện tử VnExpress, Dân Trí và VietNamNet (01/01/2019 – 25/02/2026). Đoạn **sapo** in đậm ở đầu mỗi bài được dùng làm tóm tắt tham chiếu. Từ **1.013.203** bản ghi thô, pipeline giữ lại **939.699** cặp bài báo – sapo sau khi chuẩn hóa Unicode và dấu thanh, áp dụng tám luật chất lượng có mã lý do, loại trùng chính xác và gần trùng (MinHash), rồi chia tập theo nhóm tin cùng một tập kiểm tra ngoài thời gian (từ 01/09/2025).
 
