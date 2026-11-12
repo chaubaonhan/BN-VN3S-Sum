@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/graphical_abstract.png" alt="BN-VN3S-Sum: 3 outlets → clean & filter → BN-VN3S-Sum → 6 Seq2Seq models → benchmark" width="900">
+  <a href="https://www.sciencedirect.com/journal/natural-language-processing-journal"><img src="docs/images/nlp-journal-readme-banner.svg" alt="Natural Language Processing Journal (Elsevier) — target journal" width="900"></a>
 </p>
 
 <h1 align="center">BN-VN3S-Sum</h1>
@@ -22,12 +22,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/status.svg" alt="NLP Journal (Elsevier) · Manuscript" height="36">
+  <a href="https://www.sciencedirect.com/journal/natural-language-processing-journal"><img src="docs/images/badges/status.svg" alt="NLP Journal (Elsevier) · Manuscript" height="36"></a>
 </p>
 
 Manuscript prepared for the *Natural Language Processing Journal* (Elsevier). **Status: manuscript, not yet peer-reviewed.**
 
 ## Overview
+
+<p align="center">
+  <img src="docs/images/graphical_abstract.png" alt="BN-VN3S-Sum: 3 outlets → clean & filter → BN-VN3S-Sum → 6 Seq2Seq models → benchmark" width="900">
+</p>
 
 BN-VN3S-Sum is a Vietnamese single-document summarization dataset built from the BN-VN3S news corpus, which covers three online newspapers (VnExpress, Dân Trí and VietNamNet) from 1 January 2019 to 25 February 2026. The bold lead paragraph of each article, the **sapo**, serves as the reference summary. From **1,013,203** raw records the pipeline keeps **939,699** article–sapo pairs after Unicode and tone-mark normalization, eight reason-coded quality rules, exact and MinHash near-duplicate removal, and story-grouped splits with an out-of-time test set (from 1 September 2025).
 
