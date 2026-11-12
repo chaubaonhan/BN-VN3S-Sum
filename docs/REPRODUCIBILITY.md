@@ -48,6 +48,7 @@ Mở notebook B ở một hoặc nhiều phiên Colab GPU. Ô cấu hình:
 ## 4. Notebook C — bảng và phân tích (CPU)
 
 - Chạy được bất cứ lúc nào. §0 phân tích phiếu chấm của hai người chấm (Krippendorff α, κ có trọng số, KTC bootstrap, Fisher, Mann–Whitney) và kiểm chứng các proxy trung thực trên các sapo đã chấm.
+- §0e công bố gói metadata và nhãn ẩn danh của người chấm lên Hugging Face (`BaoNhan/BN-VN3S-Sum`), tự loại mọi cột văn bản; cần secret `HF_TOKEN_WRITE`.
 - Các mục kết quả tự bỏ qua cho đến khi notebook B chấm xong. Khi B xong: bảng trong miền với KTC 95%, kiểm định bootstrap cặp có hiệu chỉnh Holm, chéo bộ dữ liệu, test không trùng lặp, theo báo/năm/độ dài, bảng compute.
 
 ## 5. Kiểm thử cục bộ

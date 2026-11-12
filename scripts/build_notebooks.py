@@ -748,6 +748,41 @@ if os.path.exists(META):
 else:
     print('Chưa có metadata_only.parquet (chạy notebook A trước)')
 """),
+md("## §0e · Công bố metadata + nhãn người chấm lên Hugging Face (yêu cầu dữ liệu Option C của tạp chí)\n\nCần token **write**: Colab → Secrets → thêm `HF_TOKEN_WRITE`. Ô này tự loại mọi cột văn bản bài báo/sapo/ghi chú."),
+code(r"""
+from huggingface_hub import HfApi
+PUBLISH = True                       # đặt False nếu chưa muốn công bố
+DS_REPO = 'BaoNhan/BN-VN3S-Sum'
+TEXT_COLS = {'article', 'reference', 'summary', 'sapo', 'title', 'body', 'text', 'comment', 'content', 'prediction'}
+def drop_text(df):                                     # bỏ cột văn bản: theo tên, hoặc chuỗi dài (trung vị > 120 ký tự)
+    long_ = [c for c in df.columns if df[c].dtype == object and df[c].astype(str).str.len().median() > 120]
+    return df[[c for c in df.columns if c.lower() not in TEXT_COLS and c not in long_]]
+REL = f'{OUT}/release'; os.makedirs(REL, exist_ok=True)
+M = drop_text(pd.read_parquet(f'{DATA}/bn_vn3s_sum/metadata_only.parquet'))
+assert not any(c in M.columns for c in ('article', 'summary', 'title')), 'metadata còn cột văn bản'
+M.to_parquet(f'{REL}/metadata.parquet', index=False); print('metadata:', M.shape, list(M.columns))
+if len(SHEETS) >= 2 and os.path.exists(f'{E2DIR}/_key.xlsx'):
+    K = drop_text(pd.read_excel(f'{E2DIR}/_key.xlsx'))
+    for i_, f_ in enumerate(SHEETS[:2], 1):
+        A_ = drop_text(read_sheet_xlsx(f_)).merge(K, on='item_id', how='left')
+        A_.insert(1, 'annotator', f'A{i_}')                               # ẩn danh
+        A_.to_csv(f'{REL}/reference_audit_annotator{i_}.csv', index=False); print('annotator', i_, A_.shape, list(A_.columns))
+CARD = '\n'.join([
+    '---', 'license: cc-by-4.0', 'language: [vi]', 'task_categories: [summarization]',
+    'pretty_name: BN-VN3S-Sum (metadata and annotations)', '---',
+    '# BN-VN3S-Sum: metadata and human annotations', '',
+    'Metadata package of the BN-VN3S-Sum Vietnamese news summarization dataset (identifiers, URLs, outlets, dates, '
+    'topic labels, split and story-group assignments, cleaning and overlap flags, content hashes) and the anonymized '
+    'labels of the two annotators of the reference audit.', '',
+    '**No article or sapo text is included**: the texts belong to VnExpress, Dân Trí and VietNamNet. '
+    'The code that rebuilds the pairs is at https://github.com/chaubaonhan/BN-VN3S-Sum.', ''])
+open(f'{REL}/README.md', 'w').write(CARD)
+if PUBLISH:
+    api = HfApi(token=userdata.get('HF_TOKEN_WRITE'))
+    api.create_repo(DS_REPO, repo_type='dataset', exist_ok=True, private=False)
+    api.upload_folder(folder_path=REL, repo_id=DS_REPO, repo_type='dataset', commit_message='Release metadata and annotations')
+    print('Đã công bố: https://huggingface.co/datasets/' + DS_REPO)
+"""),
 md("## §0d · Kiểm chứng các proxy trung thực trên 286 sapo đã được người chấm (cần GPU/CPU, ~5–10 phút)"),
 code(r"""
 from bnsum.human_eval import proxy_validation
