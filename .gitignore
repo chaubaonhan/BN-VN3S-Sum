@@ -1,0 +1,43 @@
+# Local tooling and intermediate captures
+/tmp/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# Python runtime files
+__pycache__/
+*.py[cod]
+.venv/
+
+# Only the explicitly requested paper is published
+*.pdf
+!paper/BN-VN3S-Sum.pdf
+
+# Local datasets, indexes, predictions and trained weights (never publish)
+/data/
+/datasets/
+/artifacts/
+/runs/
+/checkpoints/
+/outputs/
+*.jsonl
+*.csv
+*.tsv
+*.parquet
+*.arrow
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+.cache/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
