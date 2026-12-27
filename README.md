@@ -4,7 +4,7 @@
 
 ### A Large-Scale Vietnamese News Summarization Dataset<br>and a Controlled Benchmark of Sequence-to-Sequence Models
 
-**Bao Nhan Chau**<sup>1</sup> [![ORCID](https://img.shields.io/badge/-ORCID-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0009-5027-314X) &nbsp;·&nbsp; **Anh Hoang**<sup>2,✉</sup> [![ORCID](https://img.shields.io/badge/-ORCID-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0003-2754-3710)
+**Bao Nhan Chau**<sup>1</sup> [![ORCID](https://img.shields.io/badge/ORCID-iD-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0009-5027-314X) &nbsp;·&nbsp; **Anh Hoang**<sup>2,✉</sup> [![ORCID](https://img.shields.io/badge/ORCID-iD-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0003-2754-3710)
 
 <sup>1</sup> Faculty of Information Technology, Ton Duc Thang University, Vietnam<br>
 <sup>2</sup> School of Business Information Technology, College of Technology and Design, University of Economics Ho Chi Minh City, Vietnam
