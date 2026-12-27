@@ -1,10 +1,11 @@
 import json, os, pickle, sys, types
 import pandas as pd, numpy as np
-sys.path.insert(0, '/home/claude/bn-vn3s-sum/src')
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(REPO, 'src'))
 pd.DataFrame.to_parquet = lambda self, p, index=True, **k: pickle.dump(self, open(p, 'wb'))
 pd.read_parquet = lambda p, columns=None, **k: (lambda d: d[columns] if columns else d)(pickle.load(open(p, 'rb')))
 import builtins; builtins.display = print
-nb = json.load(open('/home/claude/bn-vn3s-sum/notebooks/C_analysis_human_eval_CPU.ipynb'))
+nb = json.load(open(os.path.join(REPO, 'notebooks', 'C_analysis_human_eval_CPU.ipynb')))
 ns = {}
 for i, c in enumerate(nb['cells']):
     if c['cell_type'] != 'code': continue

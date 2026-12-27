@@ -5,7 +5,7 @@ md(r'''
 # 03 · Results tables, significance, robustness, human-evaluation sheets and agreement
 
 **Runtime:** Colab CPU (High-RAM). Re-run §6 after the annotators return their sheets.
-Writes `paper_out/numbers_results.tex`, `paper_out/tables/table{2..7}*.tex`, figures, and **`paper_out/for_claude_02.zip`**.
+Writes `paper_out/numbers_results.tex`, `paper_out/tables/table{2..7}*.tex` and figures.
 '''),
 code(SETUP),
 code(r'''
