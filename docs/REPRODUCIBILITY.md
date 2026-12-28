@@ -61,5 +61,5 @@ python tests/dryrun_nb01.py           # dry run of notebook A on synthetic data
 
 ## Notes
 
-- ROUGE is computed on lower-cased syllables with punctuation removed and numbers kept. The default tokenizer of `rouge-score` deletes syllables with diacritics and must not be used for Vietnamese.
-- Wall-clock times in the paper were measured on several GPU types (A100 40/80 GB, RTX PRO 6000) and are only indicative.
+- ROUGE is computed on lower-cased syllables with punctuation removed and numbers kept.
+- Wall-clock times in the paper were measured on several GPU types (A100 40/80 GB, RTX PRO 6000).

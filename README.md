@@ -21,8 +21,8 @@
 
 </div>
 
-> [!IMPORTANT]
-> 📝 **This paper is under review at the [Natural Language Processing Journal](https://www.sciencedirect.com/journal/natural-language-processing-journal) (Elsevier).** It has not been accepted yet, and the numbers below may change during review.
+> [!NOTE]
+> 📝 **This paper is under review at the [Natural Language Processing Journal](https://www.sciencedirect.com/journal/natural-language-processing-journal) (Elsevier).**
 
 **Research areas:** Natural Language Processing · Text Summarization · Evaluation
 
@@ -133,7 +133,7 @@ First round: 286 references, two annotators.
 | Content not stated in the article (≥ 1 annotator) | 31.2% | 18.0% | 46.0% |
 | Omission of the main event (≥ 1 annotator) | 20.4% | 34.0% | 32.0% |
 
-Extended round: one annotator rated all 558 references (186 per corpus) under a stricter written rule and accepted 29.0% (BN-VN3S-Sum), 31.2% (VietNews) and 16.1% (XL-Sum). BN-VN3S-Sum and VietNews do not differ detectably (*p* = 0.735). Acceptance depends strongly on the annotator, so rates should not be compared across the two rounds.
+Extended round: one annotator rated all 558 references (186 per corpus) under a stricter written rule and accepted 29.0% (BN-VN3S-Sum), 31.2% (VietNews) and 16.1% (XL-Sum). BN-VN3S-Sum and VietNews do not differ detectably (*p* = 0.735).
 
 </details>
 
@@ -162,7 +162,7 @@ In a paired human evaluation of 100 articles, faithfulness (1–5) rose from 3.4
 
 <p align="center"><img src="docs/images/fig_rouge2_by_year.png" alt="ROUGE-2 by publication year for ViT5-large, BARTpho-syllable, BARTpho-word and Lead-3" width="620"></p>
 
-Scores rise from 2019 to 2024 for the models and for Lead-3 alike, because the references became more extractive. The 2026 point rests on only 110 articles and should not be read as a trend.
+Scores rise from 2019 to 2024 for the models and for Lead-3 alike, because the references became more extractive. The 2026 point covers 110 articles.
 
 </details>
 
