@@ -1,11 +1,11 @@
+"""Dry run of scripts/analyze.py on synthetic scores."""
 import json, sys, types, os, pickle, glob
-import os
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 import pandas as pd, numpy as np
 sys.path.insert(0, os.path.join(REPO, 'src'))
 pd.DataFrame.to_parquet = lambda self, p, index=True, **k: pickle.dump(self, open(p, 'wb'))
-pd.read_parquet = lambda p, **k: pickle.load(open(p, 'rb'))
-import builtins; builtins.display = print
+pd.read_parquet = lambda p, columns=None, **k: (lambda d: d[columns] if columns else d)(pickle.load(open(p, 'rb')))
+os.environ['BNSUM_HOME'] = '/tmp/bnsum_dry/proj3'
 PROJECT = '/tmp/bnsum_dry/proj3'; RUNS = f'{PROJECT}/runs/matched'
 rng = np.random.RandomState(0)
 systems = ['lead-3','lead-kstar','oracle','vit5-base','vit5-large','bartpho-syllable','bartpho-word','mt5-base','mbart-large-50','vit5-base-s43','vit5-base-s44']
@@ -30,15 +30,11 @@ for s in systems:
             pd.DataFrame({'id': ids[te], 'prediction': 'Tóm tắt.', 'reference': 'Tham chiếu.'}).to_json(f'{d}/preds_{te}.jsonl', orient='records', lines=True, force_ascii=False)
 pd.DataFrame({'id': ids['bn'] + ids['vietnews'], 'check': ['bn_test_in_own_train'] * 120 + ['vietnews_test_in_own_train'] * 120,
               'flagged': rng.rand(240) < 0.1}).to_parquet(f'{PROJECT}/data/overlap_flags.parquet')
-nb = json.load(open(os.path.join(REPO, 'notebooks', 'C_analysis_human_eval_CPU.ipynb')))
-cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
+cells = open(os.path.join(REPO, 'scripts', 'analyze.py'), encoding='utf-8').read().split('\n# %% ')
+cells = cells[:1] + ['# ' + c for c in cells[1:]]
 ns = {}
 for i, src in enumerate(cells):
-    if src.startswith('%%writefile') or src.startswith('!mkdir'): continue
-    if 'drive.mount' in src:
-        src = f"import os, sys, glob, json, time, gc, shutil\nPROJECT='{PROJECT}'\nos.makedirs(PROJECT+'/paper_out/tables', exist_ok=True); os.makedirs(PROJECT+'/paper_out/figures', exist_ok=True)"
-    if '## after' in src: pass
-    print('--- cell', i); exec(compile(src, f'cell{i}', 'exec'), ns)
+    print('--- section', i); exec(compile(src, f'section{i}', 'exec'), ns)
     if 'make_sheet(items' in src:
         # simulate annotators filling E5 sheets, and E2 sheets
         from bnsum.annotation import make_sheet, ERROR_TAGS, LIKERT, read_sheet_xlsx, write_sheet_xlsx
@@ -57,4 +53,4 @@ for i, src in enumerate(cells):
                 write_sheet_xlsx(v, f'{PROJECT}/human_eval/E2/{k}.xlsx', 'E2')
             else:
                 v.to_excel(f'{PROJECT}/human_eval/E2/{k}.xlsx', index=False)
-print('DRY RUN 03 OK'); print(open(f'{PROJECT}/paper_out/numbers_results.tex').read()[:3000])
+print('DRY RUN ANALYZE OK'); print(open(f'{PROJECT}/paper_out/numbers_results.tex').read()[:3000])

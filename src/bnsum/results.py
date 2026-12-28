@@ -1,6 +1,6 @@
 """Aggregate per-document scores into the paper's result tables (E3-E7).
 
-Expected layout (written by notebook 02)::
+Expected layout (written by run_benchmark.py)::
 
     runs/<preset>/<system>__<train>/scores_<test>.parquet
 

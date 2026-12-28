@@ -1,8 +1,8 @@
-"""Dry run of notebook B with fake torch/transformers/datasets/bert_score.
+"""Dry run of scripts/run_benchmark.py with fake torch/transformers/datasets/bert_score.
 
 Checks the control flow: externals ready first, BN files appear later (as if
-written by notebook A on another VM), lazy waiting, baselines, train->decode for
-every test set, scoring. Run after tests/dryrun_nb01.py (re-uses its outputs).
+written by build_dataset.py in another session), lazy waiting, baselines, train->decode for
+every test set, scoring. Run after tests/dryrun_build.py (re-uses its outputs).
 """
 import json, os, pickle, shutil, sys, threading, time as _time, types
 import numpy as np, pandas as pd
@@ -19,7 +19,7 @@ for d in ("vietnews", "xlsum_vi"):
         json.dump({"version": 2}, open(f"{PROJECT}/data/{d}/_DONE.json", "w"))
 raw_path = "/tmp/bnsum_dry/raw/s0.parquet"
 
-def deliver_bn():   # notebook A finishing later on another machine
+def deliver_bn():   # build_dataset.py finishing later
     _time.sleep(3)
     shutil.copytree(f"{SRC}/data/bn_vn3s_sum", f"{PROJECT}/data/bn_vn3s_sum")
 threading.Thread(target=deliver_bn, daemon=True).start()
@@ -72,32 +72,28 @@ BT.generate = lambda model, tok, arts, dc, max_src=1024, device="cuda", **k: [a.
 BT.build_segmenter = lambda *a, **k: (lambda s: s.replace(" ", "_"), "fake-seg")
 BM.nli_support = lambda *a, **k: 0.5
 
-nb = json.load(open(os.path.join(REPO, "notebooks", "B_benchmark_A100.ipynb")))
-cells = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+cells = open(os.path.join(REPO, "scripts", "run_benchmark.py"), encoding="utf-8").read().split("\n# %% ")
+cells = cells[:1] + ["# " + c for c in cells[1:]]
 fake_time = types.SimpleNamespace(time=_time.time, sleep=lambda s: _time.sleep(0.5))
 SETUP = f"""
 import os, sys, glob, json, gc, shutil, types, subprocess
 time = FAKE_TIME
-drive = types.SimpleNamespace(mount=lambda *a, **k: None, flush_and_unmount=lambda *a, **k: None)
 PROJECT = '{PROJECT}'; DATA = f'{{PROJECT}}/data'; OUT = f'{{PROJECT}}/paper_out'
-N_JOBS = 2
+N_JOBS = 2; LIB = '{os.path.join(REPO, 'src')}'
 import numpy as np, pandas as pd
 os.environ['HF_TOKEN'] = 'x'
 """
 def run_nb(worker, n_workers, role='train'):
     ns = {}
     for i, src in enumerate(cells):
-        if src.startswith("%%writefile") or src.startswith("!mkdir"):
-            continue
-        if "drive.mount('/content/drive')" in src and "subprocess" in src:
+        if i == 0:
             src = SETUP
         if "rouge_scorer" in src:
             continue
-        src = (src.replace("RUN_SCALE = False", "RUN_SCALE = True").replace("PRESET = 'matched'", "PRESET = 'pilot'")
-                  .replace("N_WORKERS = 1", f"N_WORKERS = {n_workers}").replace("WORKER_ID = 0", f"WORKER_ID = {worker}")
-                  .replace("ROLE = 'train'", f"ROLE = '{role}'").replace("'/content/lib'", repr(os.path.join(REPO, 'src') + ':/tmp/pqshim')))
+        src = src.replace("RUN_SCALE = False", "RUN_SCALE = True")
+        ns["ARGS"] = types.SimpleNamespace(preset="pilot", n_workers=n_workers, worker_id=worker, role=role)
         ns["FAKE_TIME"] = fake_time
-        print(f"--- [w{worker}/{n_workers} {role}] cell {i}"); exec(compile(src, f"B{i}", "exec"), ns)
+        print(f"--- [w{worker}/{n_workers} {role}] section {i}"); exec(compile(src, f"B{i}", "exec"), ns)
     return ns
 ns0 = run_nb(0, 2)
 ns1 = run_nb(1, 2)

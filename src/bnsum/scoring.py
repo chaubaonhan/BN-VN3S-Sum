@@ -8,7 +8,7 @@ while the GPU trains the next model:
 
 It writes ``cpuscore_<test>.parquet`` next to the predictions. The GPU part
 (BERTScore, NLI support) is added later and the final per-document table is
-written as ``scores_<test>.parquet`` (the file the analysis notebook reads).
+written as ``scores_<test>.parquet`` (the file analyze.py reads).
 """
 from __future__ import annotations
 

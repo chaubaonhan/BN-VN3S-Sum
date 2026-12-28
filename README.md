@@ -193,19 +193,19 @@ Check the installation (no GPU, data or downloads needed):
 pip install -e ".[dev]" && pytest -q tests/test_pipeline.py
 ```
 
-The notebooks below do not need this step: each one embeds the `bnsum` library.
-
 ## 🚀 Usage
 
-The pipeline runs on Google Colab in three self-contained notebooks. The [reproduction guide](docs/REPRODUCIBILITY.md) describes every step.
+```bash
+pip install -e ".[full]"
+export HF_TOKEN=...            # read access to the BN-VN3S full-text repository
+export BNSUM_HOME=outputs      # shared by the three scripts
 
-| Notebook | Hardware | What it does |
-|:--|:--|:--|
-| [`A_build_dataset_EDA_CPU`](notebooks/A_build_dataset_EDA_CPU.ipynb) | CPU, High-RAM | builds the pairs and splits; corpus statistics; overlap checks |
-| [`B_benchmark_A100`](notebooks/B_benchmark_A100.ipynb) | GPU | baselines, fine-tuning, decoding, scoring; can be split over parallel sessions |
-| [`C_analysis_human_eval_CPU`](notebooks/C_analysis_human_eval_CPU.ipynb) | CPU | result tables, bootstrap intervals, paired tests, first-round audit |
+python scripts/build_dataset.py     # CPU: pairs and splits, corpus statistics, overlap checks
+python scripts/run_benchmark.py     # GPU: baselines, fine-tuning, decoding, scoring
+python scripts/analyze.py           # CPU: result tables, bootstrap intervals, paired tests, first-round audit
+```
 
-They cover the corpus statistics, the matched-budget benchmark (tables 1 and 3) and the first audit round.
+Every step resumes, and `run_benchmark.py --n-workers N --worker-id I` splits the runs over several GPUs. The scripts cover the corpus statistics, the matched-budget benchmark (tables 1 and 3) and the first audit round. The [reproduction guide](docs/REPRODUCIBILITY.md) describes every step.
 
 **Score your own summaries** with the ROUGE of the paper:
 
@@ -245,7 +245,7 @@ print(rouge_scores("tóm tắt của mô hình", "tóm tắt tham chiếu"))
 
 The [metadata package on Hugging Face](https://huggingface.co/datasets/BaoNhan/BN-VN3S-Sum) (access on request) lists the id, URL, outlet, date, topic, split, story group, cleaning flags and content hashes of the articles, together with the anonymized labels of the first audit round.
 
-The articles and sapos belong to VnExpress, Dân Trí and VietNamNet, so the full texts are **not** redistributed here or on Hugging Face. Notebook A reads them from a private repository and needs a token with read access. VietNews and XL-Sum are downloaded from their original distributors.
+The articles and sapos belong to VnExpress, Dân Trí and VietNamNet, so the full texts are **not** redistributed here or on Hugging Face. `build_dataset.py` reads them from a private repository and needs a token with read access. VietNews and XL-Sum are downloaded from their original distributors.
 
 ## 🗂️ Repository structure
 
@@ -253,10 +253,9 @@ The articles and sapos belong to VnExpress, Dân Trí and VietNamNet, so the ful
 BN-VN3S-Sum/
 ├── src/bnsum/           normalization, quality rules, de-duplication, splits, statistics,
 │                        Vietnamese ROUGE, bootstrap, faithfulness proxies, training, tables, figures
-├── notebooks/           the three self-contained Colab notebooks A, B and C
-├── scripts/             code that generates the notebooks from the library
+├── scripts/             build_dataset.py, run_benchmark.py and analyze.py
 ├── docs/                reproduction guide and figures
-└── tests/               unit tests and dry runs of the notebooks on synthetic data
+└── tests/               unit tests and dry runs of the scripts on synthetic data
 ```
 
 ## 🙏 Acknowledgments

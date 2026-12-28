@@ -1,4 +1,4 @@
-"""Dry run of notebook 01 on synthetic data (parquet->pickle shim, no network)."""
+"""Dry run of scripts/build_dataset.py on synthetic data (parquet->pickle shim, no network)."""
 import os
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 import json, sys, types, os, pickle
@@ -12,12 +12,11 @@ class PF:
     def __init__(self, p): self.metadata = types.SimpleNamespace(num_rows=len(pickle.load(open(p, 'rb'))))
 pq.ParquetFile = PF; pa.parquet = pq; sys.modules['pyarrow'] = pa; sys.modules['pyarrow.parquet'] = pq
 from test_pipeline import _synthetic_corpus
-nb = json.load(open(os.path.join(REPO, 'notebooks', 'A_build_dataset_EDA_CPU.ipynb')))
-cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']
+cells = open(os.path.join(REPO, 'scripts', 'build_dataset.py'), encoding='utf-8').read().split('\n# %% ')
+cells = cells[:1] + ['# ' + c for c in cells[1:]]
 ns = {}
 SETUP = """
 import os, sys, glob, json, time, gc, shutil, types
-drive = types.SimpleNamespace(mount=lambda *a, **k: None, flush_and_unmount=lambda *a, **k: None)
 import numpy as np, pandas as pd
 PROJECT='/tmp/bnsum_dry/proj'; N_JOBS=2
 DATA = f'{PROJECT}/data'; OUT = f'{PROJECT}/paper_out'; FIG = f'{OUT}/figures'; TAB = f'{OUT}/tables'
@@ -57,8 +56,7 @@ for n_, d_ in (('vietnews', vn), ('xlsum', xl)): print(n_, d_['split'].value_cou
 """
 TRUNC = "TRUNC, SEGMENTER = {}, 'n/a'"
 for i, src in enumerate(cells):
-    if src.startswith('%%writefile') or src.startswith('!mkdir'): continue
-    if 'drive.mount' in src and 'subprocess' in src: src = SETUP
+    if i == 0: src = SETUP
     elif 'snapshot_download' in src: src = DOWNLOAD
     elif 'prepare_externals(DATA' in src: src = EXTERNAL
     elif 'truncation_stats' in src: src = TRUNC
@@ -67,5 +65,5 @@ for i, src in enumerate(cells):
     src = src.replace('min_article_syllables=80', 'min_article_syllables=50').replace('EDA_LEAD_ORACLE_N = 20000', 'EDA_LEAD_ORACLE_N = 100')
     src = src.replace('E2_SIZES = dict(bn=200, vietnews=50, xlsum=50)', 'E2_SIZES = dict(bn=30, vietnews=10, xlsum=10)')
     ns['_synthetic_corpus'] = _synthetic_corpus
-    print(f'--- cell {i}'); exec(compile(src, f'cell{i}', 'exec'), ns)
+    print(f'--- section {i}'); exec(compile(src, f'cell{i}', 'exec'), ns)
 print('DRY RUN OK')

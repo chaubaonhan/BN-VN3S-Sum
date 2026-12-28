@@ -2,7 +2,7 @@
 
 * :func:`write_macros` turns a flat dict into ``\\newcommand`` definitions
   (``paper/numbers_*.tex``). The manuscript only references macros, so every
-  number in the paper is traceable to a JSON file produced by a notebook.
+  number in the paper is traceable to a JSON file produced by a script.
 * :func:`latex_table` renders a DataFrame as a booktabs tabular body.
 """
 from __future__ import annotations

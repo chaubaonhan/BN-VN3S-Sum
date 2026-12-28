@@ -10,8 +10,8 @@ requires-python = ">=3.9"
 dependencies = ["numpy", "pandas"]
 
 [project.optional-dependencies]
-colab = ["pyarrow", "datasets>=2.19", "transformers>=4.46,<5", "accelerate", "sentencepiece",
-         "protobuf", "bert-score", "rouge-score", "matplotlib", "openpyxl", "scipy"]
+full = ["pyarrow", "datasets>=2.19", "transformers>=4.46,<5", "accelerate", "sentencepiece",
+         "protobuf", "bert-score", "rouge-score", "huggingface_hub", "matplotlib", "openpyxl", "scipy"]
 dev = ["pytest", "scipy", "matplotlib", "openpyxl", "rouge-score"]
 
 [tool.setuptools.packages.find]

@@ -54,7 +54,7 @@ def audit_flags(row: Dict, cfg: FilterConfig) -> Optional[str]:
 
 def load_vietnews(parquet_dir_or_repo: str, tone: bool = True) -> pd.DataFrame:
     """VietNews-Abs-Sum (ithieund/VietNews-Abs-Sum): guid,title,abstract,article."""
-    from datasets import load_dataset  # imported lazily (Colab)
+    from datasets import load_dataset  # imported lazily (optional dependency)
 
     ds = load_dataset(parquet_dir_or_repo)
     frames = []
@@ -122,7 +122,7 @@ EXTERNAL_VERSION = 2   # v2: exact duplicates removed within each official split
 def prepare_externals(data_dir: str, cfg: FilterConfig, n_jobs: int = 1, force: bool = False) -> Dict[str, pd.DataFrame]:
     """Build (or reuse) the normalised VietNews and XL-Sum (vi) splits on Drive.
 
-    Safe to call from two notebooks at once: files are written to a temporary
+    Safe to call from two sessions at once: files are written to a temporary
     name and atomically renamed, and a ``_DONE.json`` marker is written last.
     """
     from huggingface_hub import hf_hub_download

@@ -150,7 +150,7 @@ def tokenize_fn(tok, max_src: int, max_tgt: int):
 def truncation_stats(tok, articles: List[str], summaries: List[str], max_src: int, max_tgt: int,
                      src_budgets=(512, 1024), tgt_budgets=(64, 128, 192, 256)) -> Dict[str, float]:
     """Mean token lengths and % of texts longer than several budgets (used to
-    choose MAX_SRC / MAX_TGT in notebook 02 from the EDA of notebook 01)."""
+    choose MAX_SRC / MAX_TGT in run_benchmark.py from the statistics of build_dataset.py)."""
     a = tok(articles, add_special_tokens=True, truncation=False)["input_ids"]
     s = tok(text_target=summaries, add_special_tokens=True, truncation=False)["input_ids"]
     la = [len(x) for x in a]
@@ -370,7 +370,7 @@ def auto_batch(model_key: str, gpu_mem_gib: float) -> Dict:
 
 
 def quiet_known_warnings() -> None:
-    """Silence two harmless messages seen on Colab: (i) ``BufferError`` printed
+    """Silence two harmless messages seen during training: (i) ``BufferError`` printed
     as 'Exception ignored' when accelerate calls gc.collect(); (ii) the
     'missing keys ... embed_tokens / lm_head' notice when the best checkpoint is
     reloaded (these weights are tied to the shared embedding and re-tied)."""

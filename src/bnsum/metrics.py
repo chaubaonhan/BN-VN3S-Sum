@@ -7,7 +7,7 @@ default, which silently deletes every Vietnamese syllable carrying a
 diacritic. All scores in this project are therefore computed with our own
 syllable tokeniser (:func:`bnsum.text.syllables`): lower-cased, punctuation
 removed, no stemming, numbers kept as single tokens. ROUGE-N/L F1 follow
-Lin (2004); ROUGE-Lsum uses sentence-level union-LCS. The notebook
+Lin (2004); ROUGE-Lsum uses sentence-level union-LCS. run_benchmark.py
 cross-checks these numbers against ``rouge_score`` run with the same
 tokeniser.
 
