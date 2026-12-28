@@ -205,7 +205,7 @@ The pipeline runs on Google Colab in three self-contained notebooks. The [reprod
 | [`B_benchmark_A100`](notebooks/B_benchmark_A100.ipynb) | GPU | baselines, fine-tuning, decoding, scoring; can be split over parallel sessions |
 | [`C_analysis_human_eval_CPU`](notebooks/C_analysis_human_eval_CPU.ipynb) | CPU | result tables, bootstrap intervals, paired tests, first-round audit |
 
-They cover the corpus statistics, the matched-budget benchmark (tables 1 and 3) and the first audit round. The code of the full-scale and filtered-training runs is not included yet.
+They cover the corpus statistics, the matched-budget benchmark (tables 1 and 3) and the first audit round.
 
 **Score your own summaries** with the ROUGE of the paper:
 
@@ -215,8 +215,7 @@ from bnsum.metrics import rouge_scores
 print(rouge_scores("tóm tắt của mô hình", "tóm tắt tham chiếu"))
 ```
 
-> [!NOTE]
-> The default tokenizer of `rouge-score` keeps only `[a-z0-9]` and splits every accented Vietnamese syllable, which inflates the scores (BARTpho-word: 27.81 instead of 19.65). `bnsum.metrics` uses a syllable tokenizer.
+`bnsum.metrics` scores on syllables and keeps Vietnamese diacritics.
 
 <details>
 <summary><b>Training and decoding settings (matched budget)</b></summary>
